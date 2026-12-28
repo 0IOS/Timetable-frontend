@@ -77,7 +77,7 @@ export default function App() {
   const [selectedTeacherId, setSelectedTeacherId] = useState(
     () => initial?.selectedTeacherId ?? DEFAULT_TEACHER_ID,
   )
-  const [activeTab, setActiveTab] = useState<MainTab>('arrangement')
+  const [activeTab, setActiveTab] = useState<MainTab>('class-wise')
   const [constraintsVisible, setConstraintsVisible] = useState(true)
   const [theme, setTheme] = useState<Theme>(() =>
     localStorage.getItem(THEME_KEY) === 'light' ? 'light' : 'dark',
