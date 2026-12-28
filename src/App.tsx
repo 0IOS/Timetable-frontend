@@ -39,9 +39,22 @@ function loadPersisted(): PersistedState | null {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (!raw) return null
-    const data = JSON.parse(raw) as PersistedState
+    const data = JSON.parse(raw) as Partial<PersistedState>
     if (!Array.isArray(data.versions) || data.versions.length === 0) return null
-    return data
+    if (!Array.isArray(data.customSubjects)) return null
+    const validVersions = data.versions.every(
+      (v) =>
+        v &&
+        typeof v.id === 'string' &&
+        v.grids &&
+        typeof v.grids === 'object' &&
+        !Array.isArray(v.grids) &&
+        v.teacherClasses &&
+        typeof v.teacherClasses === 'object' &&
+        !Array.isArray(v.teacherClasses),
+    )
+    if (!validVersions) return null
+    return data as PersistedState
   } catch {
     return null
   }
