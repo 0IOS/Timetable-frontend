@@ -1158,3 +1158,81 @@ button {
   display: flex;
   gap: 6px;
 }
+
+/* ===== Master arrangement timetable ===== */
+.tt-master .tt-master-class-cell {
+  vertical-align: top;
+  padding: 10px 8px;
+  border-right: 1px solid var(--grid-line-strong);
+  background: var(--bg-surface-2);
+}
+.tt-master-class-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text);
+}
+.tt-master-class-sub {
+  margin-top: 4px;
+  font-size: 10px;
+  color: var(--text-muted);
+  line-height: 1.35;
+}
+.tt-master-class-start > th,
+.tt-master-class-start > td {
+  border-top: 2px solid var(--grid-line-strong);
+}
+.arrangement-summary, .affected-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 0;
+  margin-bottom: 6px;
+  border-bottom: 1px solid var(--border);
+}
+.affected-summary-meta {
+  font-size: 10px;
+  color: var(--text-muted);
+}
+.affected-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 340px;
+  overflow: auto;
+}
+.affected-item {
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--bg-surface-2);
+}
+.affected-item-header { margin-bottom: 6px; }
+.affected-slot { font-size: 11px; color: var(--text); }
+.affected-detail { font-size: 10px; color: var(--text-muted); margin-top: 2px; }
+.affected-replacement { margin-top: 4px; }
+.panel-left-arrangement { min-width: 300px; }
+
+.tt-conflict-mark {
+  position: absolute;
+  top: 4px;
+  right: 12px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--danger, #e26868);
+}
+.tt-cell.has-conflict { outline: 1px solid var(--danger, #e26868); outline-offset: -1px; }
+.tt-temp-tag {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 0 3px;
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  border-radius: 2px;
+  background: var(--warning);
+  color: #1f1f1f;
+}

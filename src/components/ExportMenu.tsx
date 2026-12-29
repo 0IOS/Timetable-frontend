@@ -24,7 +24,7 @@ export function ExportMenu({ getSheet }: ExportMenuProps) {
       </button>
       {open && (
         <div className="dropdown-menu" role="menu">
-          <div className="dropdown-heading">Export current view</div>
+          <div className="dropdown-heading">Export active view (all timetables)</div>
           <button
             type="button"
             className="dropdown-item"

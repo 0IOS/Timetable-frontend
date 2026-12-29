@@ -11,7 +11,6 @@ import {
   TEACHERS,
   classLabel,
   createMockVersions,
-  teacherById,
 } from './data/mockData'
 import { CatalogProvider } from './state/CatalogContext'
 import type {
@@ -195,28 +194,44 @@ export default function App() {
       getTeacher: (id?: string) => TEACHERS.find((t) => t.id === id),
     }
 
-    if (activeTab === 'teacher-wise') {
-      const teacher = teacherById(selectedTeacherId)
+    if (activeTab === 'class-wise') {
       return {
-        title: `${teacher?.name ?? 'Teacher'} · Weekly Timetable`,
-        grids: [
-          {
-            label: teacher?.shortName ?? 'Teacher',
-            grid: buildTeacherGrid(selectedTeacherId),
-          },
-        ],
+        title: `All Class Timetables — ${activeVersion.name}`,
+        grids: CLASSES.map((cls) => {
+          const teacher = catalog.getTeacher(activeVersion.classTeachers[cls.id])
+          return {
+            label: `${classLabel(cls.id)}${teacher ? ` — Class Teacher: ${teacher.name}` : ''}`,
+            grid: activeVersion.grids[cls.id] ?? {},
+          }
+        }),
         ...catalog,
       }
     }
 
+    if (activeTab === 'teacher-wise') {
+      return {
+        title: `All Teacher Timetables — ${activeVersion.name}`,
+        grids: TEACHERS.map((teacher) => ({
+          label: `${teacher.name} (${teacher.shortName}) — ${teacher.designation}`,
+          grid: buildTeacherGrid(teacher.id),
+        })),
+        ...catalog,
+      }
+    }
+
+    // Arrangement: one complete master timetable for the whole school
     return {
-      title: `${classLabel(selectedClassId)} · ${activeTab === 'arrangement' ? 'Arrangement Time Table' : 'Class Timetable'}`,
-      grids: [
-        {
-          label: classLabel(selectedClassId),
-          grid: activeVersion.grids[selectedClassId] ?? {},
-        },
-      ],
+      title: `Master Arrangement Timetable — ${activeVersion.name}`,
+      master: {
+        rows: CLASSES.map((cls) => {
+          const teacher = catalog.getTeacher(activeVersion.classTeachers[cls.id])
+          return {
+            label: classLabel(cls.id),
+            sublabel: teacher ? `Class Teacher: ${teacher.name}` : undefined,
+            grid: activeVersion.grids[cls.id] ?? {},
+          }
+        }),
+      },
       ...catalog,
     }
   }
@@ -266,8 +281,6 @@ export default function App() {
         {activeTab === 'arrangement' && (
           <ArrangementView
             version={activeVersion}
-            selectedClassId={selectedClassId}
-            onSelectClass={setSelectedClassId}
             onUpdateVersion={updateActiveVersion}
             showConstraints={constraintsVisible}
           />

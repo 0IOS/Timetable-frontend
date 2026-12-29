@@ -11,6 +11,8 @@ interface TimetableCellProps {
   inRange: boolean
   alt: boolean
   warning?: string
+  conflict?: string
+  temporary?: boolean
   onSelect: (event: MouseEvent<HTMLTableCellElement>) => void
   onDoubleClick: (event: MouseEvent<HTMLTableCellElement>) => void
   onOpenEditor: (event: MouseEvent<HTMLButtonElement>) => void
@@ -26,6 +28,8 @@ export function TimetableCell({
   inRange,
   alt,
   warning,
+  conflict,
+  temporary,
   onSelect,
   onDoubleClick,
   onOpenEditor,
@@ -38,6 +42,8 @@ export function TimetableCell({
     selected ? 'is-selected' : '',
     inRange && !selected ? 'is-in-range' : '',
     filled ? 'is-filled' : '',
+    conflict ? 'has-conflict' : '',
+    temporary ? 'is-replacement' : '',
   ]
     .filter(Boolean)
     .join(' ')
@@ -51,6 +57,7 @@ export function TimetableCell({
       onDoubleClick={onDoubleClick}
     >
       {filled && <span className="tt-cell-colorbar" aria-hidden="true" />}
+      {conflict && <span className="tt-conflict-mark" title={conflict} />}
       {warning && <span className="tt-warning-mark" title={warning} />}
       <div className="tt-cell-content">
         {cell?.subjectId ? (
@@ -63,6 +70,7 @@ export function TimetableCell({
                 {secondary}
               </span>
             )}
+            {temporary && <span className="tt-temp-tag">TEMP</span>}
           </>
         ) : cell?.text ? (
           <span className="tt-cell-custom" title={cell.text}>
