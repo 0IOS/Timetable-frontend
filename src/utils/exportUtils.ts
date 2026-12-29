@@ -7,15 +7,22 @@ export interface ExportGrid {
   grid: TimetableGrid
 }
 
+export interface DailyRegisterExport {
+  weekday: string
+  date: string
+  absentTeachers: Array<{ name: string; reason: string }>
+  periods: Array<{ label: string; time: string }>
+  /** rows[srNo][periodColumn]; null cells are exported blank. */
+  rows: Array<Array<{ teacher: string; classSection: string } | null>>
+}
+
 export interface ExportSheet {
   /** Document title */
   title: string
   /** Standard timetables (one table per entry). Used by Class Wise / Teacher Wise. */
   grids?: ExportGrid[]
-  /** One consolidated school-wide master timetable. Used by Arrangement. */
-  master?: {
-    rows: ExportGrid[]
-  }
+  /** One daily substitute-teacher register. Used by Arrangement. */
+  daily?: DailyRegisterExport
   getSubject?: (id?: string) => Subject | undefined
   getTeacher?: (id?: string) => Teacher | undefined
 }
@@ -58,23 +65,35 @@ function buildStandardTable(sheet: ExportSheet, label: string, grid: TimetableGr
   return `<h2>${escapeHtml(label)}</h2><table>${head}${body}</table>`
 }
 
-function buildMasterTable(sheet: ExportSheet): string {
-  const rows = sheet.master?.rows ?? []
-  const head = `<tr><th>Class / Section</th><th>Period</th><th>Time</th>${DAYS.map((day) => `<th>${escapeHtml(day)}</th>`).join('')}</tr>`
-  const body = rows.map((row) => {
-    return PERIODS.map((period, pIndex) => {
-      const isBreak = period.kind === 'break'
-      const classCell = pIndex === 0
-        ? `<td rowspan="${PERIODS.length}" class="class-cell"><div class="class-name">${escapeHtml(row.label)}</div>${row.sublabel ? `<div class="class-sub">${escapeHtml(row.sublabel)}</div>` : ''}</td>`
-        : ''
-      if (isBreak) {
-        return `<tr class="break ${pIndex === 0 ? 'class-start' : ''}">${classCell}<td>${escapeHtml(period.label)}</td><td>${escapeHtml(`${period.start} – ${period.end}`)}</td><td colspan="${DAYS.length}">${escapeHtml(period.label)}</td></tr>`
-      }
-      const cells = DAYS.map((day) => `<td>${escapeHtml(describeCell(sheet, row.grid, period.id, day))}</td>`).join('')
-      return `<tr class="${pIndex === 0 ? 'class-start' : ''}">${classCell}<td>${escapeHtml(period.label)}</td><td>${escapeHtml(`${period.start} – ${period.end}`)}</td>${cells}</tr>`
-    }).join('')
-  }).join('')
-  return `<h2>Whole-school master timetable</h2><table class="master">${head}${body}</table>`
+function buildDailyRegisterTable(daily: DailyRegisterExport): string {
+  const absentRows = daily.absentTeachers
+    .map(
+      (teacher) =>
+        `<tr><td>${escapeHtml(teacher.name)}</td><td>${escapeHtml(teacher.reason)}</td></tr>`,
+    )
+    .join('')
+  const absentTable = `<h2>Absent Teachers — ${escapeHtml(daily.weekday)}, ${escapeHtml(daily.date)}</h2>
+<table class="daily-absent"><tr><th>Teacher</th><th>Reason</th></tr>${absentRows}</table>`
+
+  const head = `<tr><th>Sr.</th>${daily.periods
+    .map(
+      (period) =>
+        `<th>Period ${escapeHtml(period.label)}<div class="daily-period-time">${escapeHtml(period.time)}</div></th>`,
+    )
+    .join('')}</tr>`
+  const body = daily.rows
+    .map((row, rowIndex) => {
+      const cells = daily.periods
+        .map((_period, colIndex) => {
+          const entry = row[colIndex]
+          if (!entry) return '<td></td>'
+          return `<td class="rep-filled"><div class="rep-teacher">${escapeHtml(entry.teacher)}</div><div class="rep-class">${escapeHtml(entry.classSection)}</div></td>`
+        })
+        .join('')
+      return `<tr><th class="daily-row-head">${rowIndex + 1}</th>${cells}</tr>`
+    })
+    .join('')
+  return `${absentTable}<h2>Daily Substitute Arrangement Sheet</h2><table class="daily-register">${head}${body}</table>`
 }
 
 const PRINT_CSS = `
@@ -85,13 +104,16 @@ const PRINT_CSS = `
   th, td { border: 1px solid #9a9a9a; padding: 5px 6px; text-align: left; height: 28px; vertical-align: middle; }
   th { background: #e6e6e6; font-weight: 700; }
   tr.break td { background: #f0f0f0; font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase; text-align: center; }
-  tr.break td:first-child, tr.break td:nth-child(2), tr.break td.class-cell { text-align: left; letter-spacing: 0; text-transform: none; }
+  tr.break td:first-child, tr.break td:nth-child(2) { text-align: left; letter-spacing: 0; text-transform: none; }
   .tt-page { page-break-after: always; }
   .tt-page:last-child { page-break-after: auto; }
-  .master .class-cell { background: #f7f7f7; font-weight: 700; vertical-align: top; width: 120px; }
-  .master .class-name { font-size: 11px; }
-  .master .class-sub { font-size: 9px; color: #555; margin-top: 4px; font-weight: 400; }
-  .master tr.class-start td, .master tr.class-start th { border-top: 2px solid #666; }
+  .daily-absent { width: 55%; }
+  .daily-register th { text-align: center; }
+  .daily-period-time { font-size: 9px; font-weight: 400; color: #555; margin-top: 2px; }
+  .daily-row-head { width: 42px; background: #f2f2f2; }
+  .daily-register td.rep-filled { text-align: center; }
+  .rep-teacher { font-weight: 700; font-size: 11px; }
+  .rep-class { font-size: 9px; color: #555; margin-top: 3px; }
   @media print { body { margin: 10mm; } }
 `
 
@@ -109,13 +131,13 @@ function downloadFile(filename: string, content: string, mime: string) {
 
 /** Frontend-only Excel-compatible export (.xls). Multi-grid exports become one workbook with a worksheet per timetable. */
 export function exportExcel(sheet: ExportSheet) {
-  if (sheet.master) {
-    const name = escapeHtml(worksheetName('Master Arrangement', 0))
+  if (sheet.daily) {
+    const name = escapeHtml(worksheetName('Daily Arrangement', 0))
     const worksheets = `<x:ExcelWorksheet><x:Name>${name}</x:Name><x:WorksheetOptions><x:Print><x:ValidPrinterInfo/></x:Print><x:DisplayGridlines/></x:WorksheetOptions></x:ExcelWorksheet>`
     const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
 <head><meta charset="utf-8"><title>${escapeHtml(sheet.title)}</title>
 <!--[if gte mso 9]><xml><x:ExcelWorkbook><x:ExcelWorksheets>${worksheets}</x:ExcelWorksheets></x:ExcelWorkbook></xml><![endif]-->
-</head><body><h1>${escapeHtml(sheet.title)}</h1>${buildMasterTable(sheet)}</body></html>`
+</head><body><h1>${escapeHtml(sheet.title)}</h1>${buildDailyRegisterTable(sheet.daily)}</body></html>`
     downloadFile(`timetable-${safeName(sheet.title)}.xls`, html, 'application/vnd.ms-excel')
     return
   }
@@ -138,8 +160,8 @@ export function exportExcel(sheet: ExportSheet) {
 
 /** Frontend-only PDF export via the browser's print-to-PDF dialog. */
 export function exportPdf(sheet: ExportSheet) {
-  const body = sheet.master
-    ? `<section class="tt-page">${buildMasterTable(sheet)}</section>`
+  const body = sheet.daily
+    ? `<section class="tt-page">${buildDailyRegisterTable(sheet.daily)}</section>`
     : (sheet.grids ?? []).map(({ label, grid }) => `<section class="tt-page">${buildStandardTable(sheet, label, grid)}</section>`).join('')
 
   const html = `<!doctype html><html><head><meta charset="utf-8"><title>${escapeHtml(sheet.title)}</title><style>${PRINT_CSS}</style></head>

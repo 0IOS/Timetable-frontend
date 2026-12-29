@@ -6,6 +6,12 @@ import { TeacherWiseView } from './components/TeacherWiseView'
 import { TopToolbar } from './components/TopToolbar'
 import type { Theme } from './components/ThemeSwitch'
 import {
+  ARRANGEMENT_DATE,
+  ARRANGEMENT_WEEKDAY,
+  PERIOD_COLUMNS,
+  getDailyArrangement,
+} from './data/arrangementMock'
+import {
   CLASSES,
   SUBJECTS,
   TEACHERS,
@@ -219,18 +225,19 @@ export default function App() {
       }
     }
 
-    // Arrangement: one complete master timetable for the whole school
+    // Arrangement: the one daily substitute-teacher register
+    const arrangement = getDailyArrangement(activeVersion)
     return {
-      title: `Master Arrangement Timetable — ${activeVersion.name}`,
-      master: {
-        rows: CLASSES.map((cls) => {
-          const teacher = catalog.getTeacher(activeVersion.classTeachers[cls.id])
-          return {
-            label: classLabel(cls.id),
-            sublabel: teacher ? `Class Teacher: ${teacher.name}` : undefined,
-            grid: activeVersion.grids[cls.id] ?? {},
-          }
-        }),
+      title: `Daily Substitute Arrangement — ${ARRANGEMENT_WEEKDAY}, ${ARRANGEMENT_DATE}`,
+      daily: {
+        weekday: ARRANGEMENT_WEEKDAY,
+        date: ARRANGEMENT_DATE,
+        absentTeachers: arrangement.absentTeachers,
+        periods: PERIOD_COLUMNS.map((period) => ({
+          label: period.label,
+          time: `${period.start} – ${period.end}`,
+        })),
+        rows: arrangement.rows,
       },
       ...catalog,
     }
@@ -279,11 +286,7 @@ export default function App() {
           />
         )}
         {activeTab === 'arrangement' && (
-          <ArrangementView
-            version={activeVersion}
-            onUpdateVersion={updateActiveVersion}
-            showConstraints={constraintsVisible}
-          />
+          <ArrangementView version={activeVersion} />
         )}
       </div>
     </CatalogProvider>
