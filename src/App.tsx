@@ -65,6 +65,11 @@ function loadPersisted(): PersistedState | null {
   }
 }
 
+export interface ArrangementColumn {
+  id: string
+  label: string
+}
+
 export default function App() {
   const [initial] = useState(() => loadPersisted())
   const [versions, setVersions] = useState<TimetableVersion[]>(
@@ -84,6 +89,7 @@ export default function App() {
   )
   const [activeTab, setActiveTab] = useState<MainTab>('class-wise')
   const [constraintsVisible, setConstraintsVisible] = useState(true)
+  const [arrangementColumns, setArrangementColumns] = useState<ArrangementColumn[]>([])
   const [theme, setTheme] = useState<Theme>(() =>
     localStorage.getItem(THEME_KEY) === 'light' ? 'light' : 'dark',
   )
@@ -265,7 +271,7 @@ export default function App() {
           contextLabel={`${activeVersion.name} · ${activeVersion.label}`}
           onSelect={setActiveTab}
         />
-        {activeTab === 'class-wise' && (
+        <div style={{ display: activeTab === 'class-wise' ? 'contents' : 'none' }}>
           <ClassWiseView
             version={activeVersion}
             selectedClassId={selectedClassId}
@@ -275,8 +281,8 @@ export default function App() {
             onUpdateSubject={handleUpdateSubject}
             showConstraints={constraintsVisible}
           />
-        )}
-        {activeTab === 'teacher-wise' && (
+        </div>
+        <div style={{ display: activeTab === 'teacher-wise' ? 'contents' : 'none' }}>
           <TeacherWiseView
             version={activeVersion}
             selectedTeacherId={selectedTeacherId}
@@ -284,10 +290,16 @@ export default function App() {
             onUpdateVersion={updateActiveVersion}
             showConstraints={constraintsVisible}
           />
-        )}
-        {activeTab === 'arrangement' && (
-          <ArrangementView version={activeVersion} />
-        )}
+        </div>
+        <div style={{ display: activeTab === 'arrangement' ? 'contents' : 'none' }}>
+          <ArrangementView
+            version={activeVersion}
+            onUpdateVersion={updateActiveVersion}
+            showConstraints={constraintsVisible}
+            columns={arrangementColumns}
+            onColumnsChange={setArrangementColumns}
+          />
+        </div>
       </div>
     </CatalogProvider>
   )
